@@ -1,0 +1,116 @@
+# Plan: maintainable dotfiles with Taskfile, WSL agent host, ghostty
+
+## Goal
+
+One command sets up a machine, safe to re-run.
+
+- New Windows laptop: admin PowerShell one-liner -> WSL + `.wslconfig` + Ubuntu-26.04 + full toolchain inside it.
+- New Ubuntu (or WSL distro): `curl .../bootstrap.sh | bash` -> full toolchain.
+- Agents (Claude Code, codex) run inside WSL with docker, go, node; network to Windows/LAN/VPN works without manual steps.
+
+## Decisions (agreed)
+
+| Topic | Decision |
+|---|---|
+| Engine | Taskfile. No dotbot, no accel. |
+| Tool versions | mise (one list in `mise/config.toml`). Replaces asdf, fnm. |
+| Bootstrap chain | `bootstrap.sh` installs git/curl + mise; mise installs task; `task setup` does the rest. |
+| Windows side | PowerShell script, no task/mise on Windows. |
+| macOS | Dropped for now. Extension point later: `taskfiles/darwin.yml`. |
+| WSL network | Mirrored mode, DNS tunneling, auto proxy, host loopback, Hyper-V firewall inbound = Allow. |
+| Docker | docker-ce engine inside the distro (systemd), not Docker Desktop. |
+| Terminal | Windows Terminal on the laptop now. Ghostty config stored for Linux hosts; WSLg ghostty in backlog. |
+| `.zshrc` | Edited in this PR (mise, guards, WSL block). User keeps local copy in sync. |
+
+## Repo layout (target)
+
+```
+bootstrap.sh              Linux entry: git/curl, clone, mise, task setup
+Taskfile.yml              DISTRO + IS_WSL detection, setup, links, tools, agents, fonts
+taskfiles/ubuntu.yml      packages, docker-ce
+taskfiles/fedora.yml      packages, docker-ce
+taskfiles/wsl.yml         /etc/wsl.conf, wslu (no-op outside WSL)
+packages/ubuntu.txt       apt package list
+packages/fedora.txt       dnf package list
+links.txt                 repo path -> home path table
+mise/config.toml          go, node, nvim, lazygit, starship, fzf, gh, terraform, task, codex
+wsl/wsl.conf              distro settings template
+windows/setup-wsl.ps1     Windows entry
+windows/.wslconfig        WSL VM + network settings
+ghostty/config            shared terminal config (+ optional config.local per host)
+test/container.sh         harness: clean container, setup twice, assert tools
+.github/workflows/setup.yml  CI: harness matrix + PowerShell lint
+```
+
+## Execution order
+
+Build inside the real WSL distro as early as possible. Container tests stay for CI, real WSL is the main proof.
+
+- **Phase 0 (Fedora host, done).** Subtraction (incl. dotbot) + minimal `bootstrap.sh` (git, curl, mise, task, clone). Branch pushed so WSL can fetch it.
+- **Phase 1 (user, on laptop, manual).**
+  1. Admin PowerShell: `wsl --install -d Ubuntu-26.04`, create Linux user.
+  2. In WSL: `curl -fsSL https://raw.githubusercontent.com/khoahuynhdev/dotfiles/feature/wsl-taskfile-setup/bootstrap.sh | DOTFILES_REF=feature/wsl-taskfile-setup bash`
+  3. In WSL: `curl -fsSL https://claude.ai/install.sh | bash`, then `cd ~/dotfiles && claude`.
+- **Phase 2 (agent, inside WSL).** Items below. Windows-side tests run through interop (`/mnt/c/Windows/System32/wsl.exe`, `powershell.exe`) on throwaway distros (`--install --name` / `--import`, then `--unregister`). Never `wsl --shutdown` from inside; `.wslconfig` restarts are done by the user.
+
+## Work items by priority
+
+Each item ends with a check. Next item starts only after the check is green.
+
+### P0: laptop can run agents in WSL
+
+1. **Subtraction + bootstrap.** Done in phase 0.
+   Check: bootstrap run twice on bare `ubuntu:26.04` as sudo user: run 1 installs git/curl/mise/task 3.55.0, run 2 no-op, new shell has `task` on PATH.
+2. **Harness first.** `test/container.sh <image>`: bundle the worktree, clean container, sudo user, run `bootstrap.sh`, run `task setup` again, assert `go node docker claude codex nvim tmux zsh starship task` from `zsh -ic`.
+   Check: run on `ubuntu:26.04` before item 3 -> fails (baseline red).
+3. **Ubuntu engine.** `bootstrap.sh`, `Taskfile.yml`, `taskfiles/ubuntu.yml`, `packages/ubuntu.txt`, `links.txt` + `links` task (skip correct link, back up real file), `mise/config.toml`, `tools`, `agents` (claude native installer, link `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`), `shell` (oh-my-zsh, chsh), `.zshrc` (mise activate, `~/.local/bin` on PATH, guard kubectl, drop asdf).
+   Check: harness green on `ubuntu:26.04`; second run executes no install commands.
+4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
+   Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
+5. **Windows side.** `windows/.wslconfig`, `windows/setup-wsl.ps1`: admin check, install/update WSL (exit with reboot note on first enable), write `.wslconfig` (backup if different, UTF-8 no BOM), Hyper-V firewall inbound Allow, install Ubuntu-26.04 if missing (interactive user create), set sparse VHD, run `bootstrap.sh` inside, `wsl --shutdown`.
+   Check: PSScriptAnalyzer clean; script run via interop against a throwaway distro name, then `--unregister`. `.wslconfig` effect checked after user restarts WSL.
+6. **SSH keys + git identity** (proposal, see review questions).
+   - Private keys never in the repo, never copied between machines. One key per machine per identity.
+   - Repo holds `ssh/config` with only GitHub aliases (`khoahd-gh`, `k8sboi-claude-gh`, ...) and `Include ~/.ssh/config.local` for private hosts (homelab IPs stay out of the public repo).
+   - **Agents:** WSL distro holds only the bot identity key (`k8sboi-claude`). Plain `github.com` maps to it. Bot account is a collaborator on the repos agents may touch; branch protection on `main`; human merges PRs.
+   - **You:** personal key stays on your own machines. In WSL either none (review and merge in GitHub UI), or a passphrase key not loaded into the agent socket.
+   - Task `ssh`: create missing key (`ssh-keygen -t ed25519`), print `gh ssh-key add` line. Upload stays manual (needs login).
+   - `.gitconfig` fixes: drop `http.sslVerify = false` (TLS off for all git HTTPS), drop Mac `hooksPath`, `diff-so-fancy` via mise, signing via SSH key (`gpg.format = ssh`) instead of GPG, per-host identity in `~/.gitconfig.local` (bot identity on agent host).
+   Check: in WSL, `ssh -T git@github.com` answers as bot; `git commit` signs and verifies (`git log --show-signature`); personal key not listed in `ssh-add -l` of agent shell.
+
+### P1: maintainable and portable
+
+7. **Ghostty.** `ghostty/config` from wezterm settings (FiraCode Nerd Font 15, Catppuccin Mocha, padding, 124x42, dim unfocused split, ctrl+0 fullscreen, `shell-integration-features = ssh-terminfo,ssh-env`, `config-file = ?config.local`). Link `~/.config/ghostty/config`. `fonts` task installs FiraCode Nerd Font on Linux.
+   Check: `ghostty +validate-config` on this Fedora host; `config.local` override loads.
+8. **Fedora parity.** `taskfiles/fedora.yml`, `packages/fedora.txt`.
+   Check: harness green on `fedora:42`.
+9. **CI.** `.github/workflows/setup.yml`: harness on `ubuntu:26.04` + `fedora:42`, PSScriptAnalyzer on the PowerShell script.
+   Check: workflow green on the PR.
+10. **README.** Rewrite to org standard: overview, prerequisites, install (Windows / Ubuntu), usage (`task --list`, re-run, update tools), configuration (`config.local`, `mise/config.toml`), layout.
+   Check: follow README steps in a clean container, they work as written.
+
+### P2: backlog (not in this PR)
+
+11. Windows Terminal: install FiraCode Nerd Font on Windows + WT JSON fragment (Ubuntu-26.04 profile font, Catppuccin Mocha scheme).
+12. Ghostty via WSLg.
+13. Switch clone remote to SSH after keys exist; archive `~/working/accel`; clean `TODO.md`.
+14. macOS `taskfiles/darwin.yml` when needed.
+
+## Delivery
+
+One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtraction, harness, engine, WSL, Windows, ghostty, Fedora, CI, README).
+
+## Risks / unverified
+
+- **Not testable here:** real WSL and Windows behaviour. Items 4 and 5 are verified by container + lint only; final proof is a run on the laptop.
+- **LAN inbound Allow:** any service bound to `0.0.0.0` in WSL (agent dev servers, docker ports) is reachable from the LAN, including public Wi-Fi. Option: allow on Private/Domain profiles only and keep Public blocked, if Hyper-V firewall profiles support it. Verify on laptop.
+- **Distro name** `Ubuntu-26.04` in `wsl --list --online` not yet confirmed; script takes `-Distro` parameter.
+- **mise `latest`** means two laptops can get different versions. Pin majors in `mise/config.toml` if that matters.
+- **`.zshrc` conflict:** local uncommitted edits touch the same lines; user resolves on pull.
+
+## Review questions
+
+1. LAN inbound: Allow on all networks, or Private/Domain only?
+2. Is P2 item (Windows Terminal font + profile) needed in this PR, since Windows Terminal is the terminal now?
+3. Is `k8sboi-claude` a separate GitHub bot account meant for agents? If yes, it becomes the WSL agent identity.
+4. Do you need to push as yourself from WSL, or only review/merge in GitHub UI?
