@@ -21,6 +21,8 @@ One command sets up a machine, safe to re-run.
 | Docker | docker-ce engine inside the distro (systemd), not Docker Desktop. |
 | Terminal | Windows Terminal on the laptop now. Ghostty config stored for Linux hosts; WSLg ghostty in backlog. |
 | `.zshrc` | Edited in this PR (mise, guards, WSL block). User keeps local copy in sync. |
+| Windows Terminal | In this PR: FiraCode Nerd Font on Windows + WT fragment for the Ubuntu profile. |
+| Agent identity | WSL holds only the bot key (`k8sboi-claude`). No personal key in WSL; user reviews and merges in GitHub UI. |
 
 ## Repo layout (target)
 
@@ -73,7 +75,7 @@ Each item ends with a check. Next item starts only after the check is green.
    - Private keys never in the repo, never copied between machines. One key per machine per identity.
    - Repo holds `ssh/config` with only GitHub aliases (`khoahd-gh`, `k8sboi-claude-gh`, ...) and `Include ~/.ssh/config.local` for private hosts (homelab IPs stay out of the public repo).
    - **Agents:** WSL distro holds only the bot identity key (`k8sboi-claude`). Plain `github.com` maps to it. Bot account is a collaborator on the repos agents may touch; branch protection on `main`; human merges PRs.
-   - **You:** personal key stays on your own machines. In WSL either none (review and merge in GitHub UI), or a passphrase key not loaded into the agent socket.
+   - **You:** personal key stays on your own machines. None in WSL (confirmed): review and merge in GitHub UI.
    - Task `ssh`: create missing key (`ssh-keygen -t ed25519`), print `gh ssh-key add` line. Upload stays manual (needs login).
    - `.gitconfig` fixes: drop `http.sslVerify = false` (TLS off for all git HTTPS), drop Mac `hooksPath`, `diff-so-fancy` via mise, signing via SSH key (`gpg.format = ssh`) instead of GPG, per-host identity in `~/.gitconfig.local` (bot identity on agent host).
    Check: in WSL, `ssh -T git@github.com` answers as bot; `git commit` signs and verifies (`git log --show-signature`); personal key not listed in `ssh-add -l` of agent shell.
@@ -86,12 +88,13 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: harness green on `fedora:42`.
 9. **CI.** `.github/workflows/setup.yml`: harness on `ubuntu:26.04` + `fedora:42`, PSScriptAnalyzer on the PowerShell script.
    Check: workflow green on the PR.
-10. **README.** Rewrite to org standard: overview, prerequisites, install (Windows / Ubuntu), usage (`task --list`, re-run, update tools), configuration (`config.local`, `mise/config.toml`), layout.
+10. **Windows Terminal.** `setup-wsl.ps1` installs FiraCode Nerd Font per user; WT JSON fragment in `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\dotfiles\` sets the Ubuntu-26.04 profile font + Catppuccin Mocha scheme.
+   Check: WT opens Ubuntu-26.04 with Nerd Font glyphs (starship, nvim icons) rendered.
+11. **README.** Rewrite to org standard: overview, prerequisites, install (Windows / Ubuntu), usage (`task --list`, re-run, update tools), configuration (`config.local`, `mise/config.toml`), layout.
    Check: follow README steps in a clean container, they work as written.
 
 ### P2: backlog (not in this PR)
 
-11. Windows Terminal: install FiraCode Nerd Font on Windows + WT JSON fragment (Ubuntu-26.04 profile font, Catppuccin Mocha scheme).
 12. Ghostty via WSLg.
 13. Switch clone remote to SSH after keys exist; archive `~/working/accel`; clean `TODO.md`.
 14. macOS `taskfiles/darwin.yml` when needed.
@@ -110,7 +113,8 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 
 ## Review questions
 
-1. LAN inbound: Allow on all networks, or Private/Domain only?
-2. Is P2 item (Windows Terminal font + profile) needed in this PR, since Windows Terminal is the terminal now?
-3. Is `k8sboi-claude` a separate GitHub bot account meant for agents? If yes, it becomes the WSL agent identity.
-4. Do you need to push as yourself from WSL, or only review/merge in GitHub UI?
+Answered: WT in this PR (yes), `k8sboi-claude` is the agent bot account, no personal push from WSL.
+
+Open:
+1. LAN inbound scope: all networks, or Private/Domain only (recommended)?
+2. Role of `k8sboi-hq` in WSL: GitHub org/account the bot works on (no key in WSL), or must agents also SSH to homelab hosts that use the `k8sboi-hq` key (vault, keycloak, nfs, docker-prod)?
