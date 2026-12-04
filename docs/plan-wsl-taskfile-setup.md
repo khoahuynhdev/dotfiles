@@ -106,7 +106,7 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 ## Risks / unverified
 
 - **Not testable here:** real WSL and Windows behaviour. Items 4 and 5 are verified by container + lint only; final proof is a run on the laptop.
-- **LAN inbound Allow:** any service bound to `0.0.0.0` in WSL (agent dev servers, docker ports) is reachable from the LAN, including public Wi-Fi. Option: allow on Private/Domain profiles only and keep Public blocked, if Hyper-V firewall profiles support it. Verify on laptop.
+- **LAN inbound on Private/Domain:** services bound to `0.0.0.0` in WSL (docker `-p`, dev servers) are reachable from trusted LANs. Public networks blocked. Unverified: Hyper-V firewall per-profile default; check on laptop first.
 - **Distro name** `Ubuntu-26.04` in `wsl --list --online` not yet confirmed; script takes `-Distro` parameter.
 - **mise `latest`** means two laptops can get different versions. Pin majors in `mise/config.toml` if that matters.
 - **`.zshrc` conflict:** local uncommitted edits touch the same lines; user resolves on pull.
