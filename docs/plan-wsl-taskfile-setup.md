@@ -17,12 +17,12 @@ One command sets up a machine, safe to re-run.
 | Bootstrap chain | `bootstrap.sh` installs git/curl + mise; mise installs task; `task setup` does the rest. |
 | Windows side | PowerShell script, no task/mise on Windows. |
 | macOS | Dropped for now. Extension point later: `taskfiles/darwin.yml`. |
-| WSL network | Mirrored mode, DNS tunneling, auto proxy, host loopback, Hyper-V firewall inbound = Allow. |
+| WSL network | Mirrored mode, DNS tunneling, auto proxy, host loopback, Hyper-V firewall inbound = Allow on Private/Domain profiles, Block on Public. |
 | Docker | docker-ce engine inside the distro (systemd), not Docker Desktop. |
 | Terminal | Windows Terminal on the laptop now. Ghostty config stored for Linux hosts; WSLg ghostty in backlog. |
 | `.zshrc` | Edited in this PR (mise, guards, WSL block). User keeps local copy in sync. |
 | Windows Terminal | In this PR: FiraCode Nerd Font on Windows + WT fragment for the Ubuntu profile. |
-| Agent identity | WSL holds only the bot key (`k8sboi-claude`). No personal key in WSL; user reviews and merges in GitHub UI. |
+| Agent identity | WSL generates a new key for the bot account `k8sboi-claude`; no existing key is reused or copied. Bot is collaborator on `k8sboi-hq` (GitHub account) repos. No personal key in WSL; user reviews and merges in GitHub UI. |
 
 ## Repo layout (target)
 
@@ -69,12 +69,12 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: harness green on `ubuntu:26.04`; second run executes no install commands.
 4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
    Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
-5. **Windows side.** `windows/.wslconfig`, `windows/setup-wsl.ps1`: admin check, install/update WSL (exit with reboot note on first enable), write `.wslconfig` (backup if different, UTF-8 no BOM), Hyper-V firewall inbound Allow, install Ubuntu-26.04 if missing (interactive user create), set sparse VHD, run `bootstrap.sh` inside, `wsl --shutdown`.
+5. **Windows side.** `windows/.wslconfig`, `windows/setup-wsl.ps1`: admin check, install/update WSL (exit with reboot note on first enable), write `.wslconfig` (backup if different, UTF-8 no BOM), Hyper-V firewall inbound Allow on Private/Domain and Block on Public (if per-profile defaults are unsupported: stop and ask user), install Ubuntu-26.04 if missing (interactive user create), set sparse VHD, run `bootstrap.sh` inside, `wsl --shutdown`.
    Check: PSScriptAnalyzer clean; script run via interop against a throwaway distro name, then `--unregister`. `.wslconfig` effect checked after user restarts WSL.
 6. **SSH keys + git identity** (proposal, see review questions).
    - Private keys never in the repo, never copied between machines. One key per machine per identity.
    - Repo holds `ssh/config` with only GitHub aliases (`khoahd-gh`, `k8sboi-claude-gh`, ...) and `Include ~/.ssh/config.local` for private hosts (homelab IPs stay out of the public repo).
-   - **Agents:** WSL distro holds only the bot identity key (`k8sboi-claude`). Plain `github.com` maps to it. Bot account is a collaborator on the repos agents may touch; branch protection on `main`; human merges PRs.
+   - **Agents:** WSL distro generates its own new key for the bot account `k8sboi-claude` (existing keys are never reused). Plain `github.com` maps to it. Bot account is a collaborator on the repos agents may touch; branch protection on `main`; human merges PRs.
    - **You:** personal key stays on your own machines. None in WSL (confirmed): review and merge in GitHub UI.
    - Task `ssh`: create missing key (`ssh-keygen -t ed25519`), print `gh ssh-key add` line. Upload stays manual (needs login).
    - `.gitconfig` fixes: drop `http.sslVerify = false` (TLS off for all git HTTPS), drop Mac `hooksPath`, `diff-so-fancy` via mise, signing via SSH key (`gpg.format = ssh`) instead of GPG, per-host identity in `~/.gitconfig.local` (bot identity on agent host).
@@ -113,8 +113,9 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 
 ## Review questions
 
-Answered: WT in this PR (yes), `k8sboi-claude` is the agent bot account, no personal push from WSL.
+All answered:
 
-Open:
-1. LAN inbound scope: all networks, or Private/Domain only (recommended)?
-2. Role of `k8sboi-hq` in WSL: GitHub org/account the bot works on (no key in WSL), or must agents also SSH to homelab hosts that use the `k8sboi-hq` key (vault, keycloak, nfs, docker-prod)?
+- LAN inbound: Private/Domain only, Public blocked.
+- Windows Terminal font + profile: in this PR.
+- `k8sboi-claude` is the agent bot account; it works on `k8sboi-hq` (a GitHub account) repos.
+- No personal push from WSL. No existing SSH key is reused; WSL generates new keys.
