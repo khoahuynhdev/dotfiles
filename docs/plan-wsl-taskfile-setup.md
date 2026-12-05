@@ -116,6 +116,7 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 - **LAN inbound on Private/Domain:** services bound to `0.0.0.0` in WSL (docker `-p`, dev servers) are reachable from trusted LANs. Public networks blocked. Unverified: Hyper-V firewall per-profile default; check on laptop first.
 - **Distro name** `Ubuntu-26.04` in `wsl --list --online` not yet confirmed; script takes `-Distro` parameter.
 - **mise `latest`** means two laptops can get different versions. Pin majors in `mise/config.toml` if that matters.
+- **Self-referencing `~/.gitconfig`:** it links into this repo, so a rebase or checkout of old commits loads the old `.gitconfig` (GPG signing, personal email) and signing fails. Rebase with overrides: `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519_github.pub -c user.email=<email> rebase ...`.
 - **`.zshrc` conflict:** local uncommitted edits touch the same lines; user resolves on pull.
 
 ## Review questions
