@@ -1,0 +1,46 @@
+# Static checks for the setup code. The clean-container test job comes later (test/container.sh).
+name: setup
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install shellcheck 0.12.0
+        run: |
+          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz | tar -xJ
+          sudo install shellcheck-v0.12.0/shellcheck /usr/local/bin/shellcheck
+      - run: shellcheck bootstrap.sh scripts/*.sh test/container.sh
+
+  taskfile:
+    name: taskfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: go-task/setup-task@v2.2.0
+        with:
+          version: 3.x
+      - run: task --list
+      - name: Dry run of setup (prints commands, runs nothing)
+        run: task --dry setup
+      - name: JSON files parse
+        run: python3 -m json.tool windows/terminal/dotfiles.json >/dev/null
+
+  powershell:
+    name: PSScriptAnalyzer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Lint windows/setup-wsl.ps1
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser
+          Invoke-ScriptAnalyzer -Path windows/setup-wsl.ps1 -EnableExit

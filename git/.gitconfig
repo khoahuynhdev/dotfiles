@@ -1,6 +1,18 @@
+# Linked to ~/.config/git/config. ~/.gitconfig stays a local file (not in repo): identity
+# ("task git-identity NAME=... EMAIL=..."), plus whatever tools write (gh auth setup-git).
+# Git reads both; ~/.gitconfig wins.
+# Signing: SSH key from "task ssh", verified against ~/.ssh/allowed_signers.
 [user]
-  name = daniel
-  email = khoa.hd96@gmail.com
+  signingkey = ~/.ssh/id_ed25519_github.pub
+[gpg]
+  format = ssh
+[gpg "ssh"]
+  allowedSignersFile = ~/.ssh/allowed_signers
+# "gpgsign" is git's generic name for signing; gpg.format = ssh makes it SSH-only.
+[commit]
+  gpgsign = true
+[tag]
+  gpgsign = true
 [alias]
   co = checkout
   unstage = reset -q HEAD --
@@ -52,15 +64,11 @@
   alias = ! git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
 [core]
   editor = nvim
-  hooksPath = /Users/macintosh/gitconfig/hooks
-  excludesfile = ~/.gitignore
 	pager = diff-so-fancy | less --tabs=4 -RFX
 [color "status"]
   added = yellow
   changed = green
   untracked = cyan
-[http]
-	sslVerify = false
 [merge]
 	conflictstyle = diff3
 [interactive]
@@ -80,5 +88,5 @@
 	old = red bold
 	new = green bold
 	whitespace = red reverse
-[commit]
-	gpgsign = true
+[init]
+  defaultBranch = main

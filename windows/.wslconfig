@@ -1,0 +1,14 @@
+# %USERPROFILE%\.wslconfig, written by windows/setup-wsl.ps1. Applies after "wsl --shutdown".
+[wsl2]
+# Mirrored: WSL shares Windows network interfaces (LAN, VPN, localhost both ways).
+networkingMode=mirrored
+dnsTunneling=true
+autoProxy=true
+# Hyper-V firewall filters WSL traffic; inbound per profile is set by setup-wsl.ps1.
+firewall=true
+
+[experimental]
+# Reach Windows-side services on the host IP from WSL.
+hostAddressLoopback=true
+# New distro disks shrink when files are deleted.
+sparseVhd=true

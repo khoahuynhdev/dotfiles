@@ -1,0 +1,26 @@
+# Ghostty config (Linux hosts). Linked to ~/.config/ghostty/config by "task links".
+# Host-specific overrides: ~/.config/ghostty/config.local (not in repo, loaded last).
+# Check: ghostty +validate-config
+
+font-family = FiraCode Nerd Font
+font-size = 15
+
+theme = Catppuccin Mocha
+
+# Size in cells, padding in points (top,bottom for y).
+window-width = 124
+window-height = 42
+window-padding-x = 10
+window-padding-y = 0,6
+
+# Dim unfocused splits.
+unfocused-split-opacity = 0.5
+
+scrollback-limit = 10000000
+
+# SSH: copy terminfo to remote hosts, keep TERM/COLORTERM sane there.
+shell-integration-features = ssh-terminfo,ssh-env
+
+keybind = ctrl+0=toggle_fullscreen
+
+config-file = ?config.local

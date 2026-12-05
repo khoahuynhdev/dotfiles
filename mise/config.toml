@@ -1,0 +1,47 @@
+# CLI tools for all hosts (OS packages only for what mise cannot install: taskfiles/<distro>.yml).
+# Tool versions: "latest" floats; pin a major (e.g. go = "1.25") if hosts must match.
+[tools]
+# runtimes
+go = "latest"
+node = "lts"
+uv = "latest"
+
+# shell, editor, terminal
+task = "latest"
+neovim = "latest"
+lazygit = "latest"
+starship = "latest"
+fzf = "latest"
+"npm:diff-so-fancy" = "latest"
+
+# agents
+codex = "latest"
+
+# search and edit (agents call these by name)
+fd = "latest"
+ripgrep = "latest"
+jq = "latest"
+yq = "latest"
+ast-grep = "latest"
+
+# lint and format
+shellcheck = "latest"
+shfmt = "latest"
+actionlint = "latest"
+hadolint = "latest"
+ruff = "latest"
+
+# language tooling
+"go:golang.org/x/tools/gopls" = "latest"
+"go:github.com/go-delve/delve/cmd/dlv" = "latest"
+golangci-lint = "latest"
+pnpm = "latest"
+
+# infra
+gh = "latest"
+terraform = "latest"
+tflint = "latest"
+kubectl = "latest"
+helm = "latest"
+kind = "latest"
+k9s = "latest"
