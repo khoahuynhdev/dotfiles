@@ -34,6 +34,7 @@ echo "== run 1: bootstrap"
 run 'bash ~/dotfiles/bootstrap.sh'
 
 echo "== run 2: task setup (expect no install commands)"
+# shellcheck disable=SC2016 # expands inside the container
 out=$(run 'cd ~/dotfiles && "$(~/.local/bin/mise which task)" setup 2>&1')
 echo "$out"
 if echo "$out" | grep -E 'apt-get install|mise install|install.sh|git clone|chsh|links: |ssh-keygen|allowed_signers'; then
@@ -51,4 +52,8 @@ for t in "${tools[@]}"; do
     missing=1
   fi
 done
-[ "$missing" = 0 ] && echo "PASS: $image" || { echo "FAIL: $image" >&2; exit 1; }
+if [ "$missing" != 0 ]; then
+  echo "FAIL: $image" >&2
+  exit 1
+fi
+echo "PASS: $image"

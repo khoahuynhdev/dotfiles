@@ -93,7 +93,7 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: `ghostty +validate-config` on this Fedora host; `config.local` override loads.
 8. **Fedora parity.** `taskfiles/fedora.yml`, `packages/fedora.txt`.
    Check: harness green on `fedora:42`.
-9. **CI.** `.github/workflows/setup.yml`: harness on `ubuntu:26.04` + `fedora:42`, PSScriptAnalyzer on the PowerShell script.
+9. **CI.** `.github/workflows/setup.yml`: shellcheck, Taskfile parse + `task --dry setup`, JSON parse, PSScriptAnalyzer. Harness job (`ubuntu:26.04` + `fedora:42`) added after the harness rework.
    Check: workflow green on the PR.
 10. **Windows Terminal.** `setup-wsl.ps1` (step 5b, `-SkipTerminal` to skip) installs FiraCode Nerd Font per user; fragment `windows/terminal/dotfiles.json` -> `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\dotfiles\` updates the distro profile (GUID read from WSL's own fragment by distro name): FiraCode Nerd Font 12, Catppuccin Mocha, padding.
    Check: WT opens Ubuntu-26.04 with Nerd Font glyphs (starship, nvim icons) rendered.
