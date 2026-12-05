@@ -1,8 +1,8 @@
 # apt packages for Ubuntu (one per line, # comments)
+bind9-dnsutils
 build-essential
 ca-certificates
 curl
-dnsutils
 fd-find
 fontconfig
 git

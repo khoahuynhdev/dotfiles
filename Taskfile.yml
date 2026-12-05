@@ -52,6 +52,8 @@ tasks:
 
   links:
     desc: Link configs listed in links.txt (backs up real files)
+    status:
+      - scripts/links.sh --check links.txt
     cmds:
       - scripts/links.sh links.txt
 

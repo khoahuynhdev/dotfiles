@@ -77,7 +77,7 @@ Each item ends with a check. Next item starts only after the check is green.
    - **Skills (decided 2026-12-05):** skills from the homelab go to a **separate private repo** (not this public repo), cloned and linked by a task. Owner: the other session.
    - Open (user checks): how WSL reaches the homelab (SSH over Tailscale with a key the homelab trusts, git repo, or manual copy).
 
-3c. **Developer tools for agents.** Added to `mise/config.toml`: fd, yq, ast-grep, shellcheck, shfmt, actionlint, hadolint, ruff, uv, gopls + dlv (`go:` backend), golangci-lint, pnpm, kubectl, helm, kind, k9s, tflint. Added to `packages/ubuntu.txt`: tree, sqlite3, postgresql-client, dnsutils.
+3c. **Developer tools for agents.** Added to `mise/config.toml`: fd, yq, ast-grep, shellcheck, shfmt, actionlint, hadolint, ruff, uv, gopls + dlv (`go:` backend), golangci-lint, pnpm, kubectl, helm, kind, k9s, tflint. Added to `packages/ubuntu.txt`: tree, sqlite3, postgresql-client, bind9-dnsutils (`dnsutils` is a virtual package in 26.04; the status check cannot see it).
    Check: `task setup` second run no-op; every tool found by `command -v` in an agent shell.
 4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
    Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
