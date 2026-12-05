@@ -22,7 +22,7 @@ if ! command -v git >/dev/null || ! command -v curl >/dev/null; then
   fi
 fi
 
-[ -d "$DOTFILES_DIR/.git" ] || git clone --branch "$DOTFILES_REF" "$DOTFILES_REPO" "$DOTFILES_DIR"
+[ -f "$DOTFILES_DIR/Taskfile.yml" ] || git clone --branch "$DOTFILES_REF" "$DOTFILES_REPO" "$DOTFILES_DIR"
 
 [ -x "$MISE" ] || curl -fsSL https://mise.run | sh
 
@@ -41,5 +41,6 @@ if [ "${BOOTSTRAP_SKIP_SETUP:-0}" = 1 ]; then
   echo "bootstrap: done. Next: cd $DOTFILES_DIR && task setup"
   exit 0
 fi
-"$MISE" exec -- task -d "$DOTFILES_DIR" setup
+# Call task directly: "mise exec" would install every tool before the OS packages exist.
+"$("$MISE" which task)" -d "$DOTFILES_DIR" setup
 echo "bootstrap: done. Open a new login shell (zsh, docker group)."

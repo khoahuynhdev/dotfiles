@@ -37,9 +37,9 @@ tasks:
 
   docker-group:
     status:
-      - getent group docker | grep -qw "$USER"
+      - getent group docker | grep -qw "$(id -un)"
     cmds:
-      - sudo usermod -aG docker "$USER"
+      - sudo usermod -aG docker "$(id -un)"
       - |
         echo "docker: open a new login shell (or run 'newgrp docker') to use docker without sudo"
 

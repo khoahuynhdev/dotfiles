@@ -25,16 +25,16 @@ docker exec "$name" bash -c '
   useradd -m -s /bin/bash dev
   echo "dev ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/dev'
 
-# Worktree (tracked + untracked, not ignored) as a fresh repo, so bootstrap skips the clone.
+# Worktree (tracked + untracked, not ignored). bootstrap skips the clone when Taskfile.yml exists.
 git -C "$root" ls-files -co --exclude-standard -z |
   tar -C "$root" --null -T - -cf - |
-  docker exec -i -u dev "$name" bash -c 'mkdir -p ~/dotfiles && tar -C ~/dotfiles -xf - && git -C ~/dotfiles init -q 2>/dev/null || true'
+  docker exec -i -u dev "$name" bash -c 'mkdir -p ~/dotfiles && tar -C ~/dotfiles -xf -'
 
 echo "== run 1: bootstrap"
 run 'bash ~/dotfiles/bootstrap.sh'
 
 echo "== run 2: task setup (expect no install commands)"
-out=$(run 'cd ~/dotfiles && ~/.local/bin/mise exec -- task setup 2>&1')
+out=$(run 'cd ~/dotfiles && "$(~/.local/bin/mise which task)" setup 2>&1')
 echo "$out"
 if echo "$out" | grep -E 'apt-get install|mise install|install.sh|git clone|chsh|links: |ssh-keygen|allowed_signers'; then
   echo "FAIL: run 2 was not a no-op" >&2

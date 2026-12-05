@@ -6,6 +6,7 @@ fd-find
 git
 gnupg
 jq
+libatomic1
 locales
 openssh-client
 python3

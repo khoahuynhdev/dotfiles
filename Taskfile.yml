@@ -129,6 +129,6 @@ tasks:
     internal: true
     status:
       - |
-        test "$(getent passwd "$USER" | cut -d: -f7)" = "$(command -v zsh)"
+        test "$(getent passwd "$(id -un)" | cut -d: -f7)" = "$(command -v zsh)"
     cmds:
-      - sudo chsh -s "$(command -v zsh)" "$USER"
+      - sudo chsh -s "$(command -v zsh)" "$(id -un)"
