@@ -22,7 +22,7 @@ One command sets up a machine, safe to re-run.
 | Terminal | Windows Terminal on the laptop now. Ghostty config stored for Linux hosts; WSLg ghostty in backlog. |
 | `.zshrc` | Edited in this PR (mise, guards, WSL block). User keeps local copy in sync. |
 | Windows Terminal | In this PR: FiraCode Nerd Font on Windows + WT fragment for the Ubuntu profile. |
-| Agent identity | WSL generates a new key for the bot account `k8sboi-claude`; no existing key is reused or copied. Bot is collaborator on `k8sboi-hq` (GitHub account) repos. No personal key in WSL; user reviews and merges in GitHub UI. |
+| Agent identity | WSL generates a new key for account `k8sboi-hq` (replaces earlier `k8sboi-claude` idea); no existing key is reused or copied. Key signs commits too. No personal key in WSL; user reviews and merges in GitHub UI. |
 
 ## Repo layout (target)
 
@@ -65,20 +65,27 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: bootstrap run twice on bare `ubuntu:26.04` as sudo user: run 1 installs git/curl/mise/task 3.55.0, run 2 no-op, new shell has `task` on PATH.
 2. **Harness first.** `test/container.sh <image>`: bundle the worktree, clean container, sudo user, run `bootstrap.sh`, run `task setup` again, assert `go node docker claude codex nvim tmux zsh starship task` from `zsh -ic`.
    Check: run on `ubuntu:26.04` before item 3 -> fails (baseline red).
-3. **Ubuntu engine.** `bootstrap.sh`, `Taskfile.yml`, `taskfiles/ubuntu.yml`, `packages/ubuntu.txt`, `links.txt` + `links` task (skip correct link, back up real file), `mise/config.toml`, `tools`, `agents` (claude native installer, link `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`), `shell` (oh-my-zsh, chsh), `.zshrc` (mise activate, `~/.local/bin` on PATH, guard kubectl, drop asdf).
+3. **Ubuntu engine.** `bootstrap.sh`, `Taskfile.yml`, `taskfiles/ubuntu.yml`, `packages/ubuntu.txt`, `links.txt` + `links` task (skip correct link, back up real file), `mise/config.toml`, `tools`, `agents` (claude native installer, codex via mise; agent files linked via `links.txt`), `shell` (oh-my-zsh, chsh), `.zshrc` (mise activate, `~/.local/bin` on PATH, guard kubectl, drop asdf).
    Check: harness green on `ubuntu:26.04`; second run executes no install commands.
+3b. **Agent config migration** (parallel, separate session).
+   - Scope: move agent config from the old host into `agents/`. Claude Code: `settings.json`, commands, skills, agents, hooks, statusline script, MCP server list, `enabledPlugins` + marketplaces (not the plugin cache). Codex: `config.toml`, prompts.
+   - Never in the repo: `.credentials.json`, auth tokens, API keys, history, sessions, projects/memory, caches. Secrets go in env vars or untracked `*.local.*` files (`~/.claude/settings.local.json`).
+   - Linking: add rows to `links.txt` only (format below). No edits to `Taskfile.yml`, `taskfiles/`, `scripts/`; the item 3 `links` task does the linking.
+   - Ownership: other session owns `agents/**` and the `# agents` block of `links.txt`. This session owns everything else.
+   - `links.txt` format: one link per line, `<repo path> <home path>`, `~` allowed in home path, `#` comments, blank lines ignored. Directory rows link the whole directory.
+   Check: `task links` twice: links correct, second run changes nothing; `claude` starts with migrated settings and commands; repo secret scan clean.
 4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
    Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
 5. **Windows side.** `windows/.wslconfig`, `windows/setup-wsl.ps1`: admin check, install/update WSL (exit with reboot note on first enable), write `.wslconfig` (backup if different, UTF-8 no BOM), Hyper-V firewall inbound Allow on Private/Domain and Block on Public (if per-profile defaults are unsupported: stop and ask user), install Ubuntu-26.04 if missing (interactive user create), set sparse VHD, run `bootstrap.sh` inside, `wsl --shutdown`.
    Check: PSScriptAnalyzer clean; script run via interop against a throwaway distro name, then `--unregister`. `.wslconfig` effect checked after user restarts WSL.
-6. **SSH keys + git identity** (proposal, see review questions).
-   - Private keys never in the repo, never copied between machines. One key per machine per identity.
-   - Repo holds `ssh/config` with only GitHub aliases (`khoahd-gh`, `k8sboi-claude-gh`, ...) and `Include ~/.ssh/config.local` for private hosts (homelab IPs stay out of the public repo).
-   - **Agents:** WSL distro generates its own new key for the bot account `k8sboi-claude` (existing keys are never reused). Plain `github.com` maps to it. Bot account is a collaborator on the repos agents may touch; branch protection on `main`; human merges PRs.
-   - **You:** personal key stays on your own machines. None in WSL (confirmed): review and merge in GitHub UI.
-   - Task `ssh`: create missing key (`ssh-keygen -t ed25519`), print `gh ssh-key add` line. Upload stays manual (needs login).
-   - `.gitconfig` fixes: drop `http.sslVerify = false` (TLS off for all git HTTPS), drop Mac `hooksPath`, `diff-so-fancy` via mise, signing via SSH key (`gpg.format = ssh`) instead of GPG, per-host identity in `~/.gitconfig.local` (bot identity on agent host).
-   Check: in WSL, `ssh -T git@github.com` answers as bot; `git commit` signs and verifies (`git log --show-signature`); personal key not listed in `ssh-add -l` of agent shell.
+6. **SSH keys + git identity.**
+   - Private keys never in the repo, never copied between machines. One key per machine: `~/.ssh/id_ed25519_github`, used for GitHub auth and commit signing.
+   - Key type ed25519: OpenSSH 10.2 and GitHub have no post-quantum signature keys. Key exchange to github.com is pinned to PQ hybrids `mlkem768x25519-sha256,sntrup761x25519-sha512` (both tested).
+   - Agent host: account `k8sboi-hq` (verified email `k8sboi+hq@proton.me`), write access to `khoahuynhdev/dotfiles`. No passphrase (single-user machine). Personal key never in WSL.
+   - Repo holds `ssh/config` (`Include ~/.ssh/config.local` first, github.com block). Private hosts stay in `config.local`.
+   - Tasks: `ssh` (create key, print pubkey, write `~/.ssh/allowed_signers`), `git-identity NAME= EMAIL=` (writes `~/.gitconfig.local`). Key upload is manual in GitHub web UI, twice: Authentication Key + Signing Key.
+   - `.gitconfig`: dropped `http.sslVerify = false`, Mac `hooksPath`, hard-coded identity; `gpg.format = ssh`, commit + tag signing, `[include] ~/.gitconfig.local`; `diff-so-fancy` via mise `npm:diff-so-fancy`.
+   Check: `ssh -T git@github.com` answers as `k8sboi-hq`; `git log --show-signature` good locally and "Verified" on GitHub; second `task ssh` no-op.
 
 ### P1: maintainable and portable
 
@@ -101,7 +108,7 @@ Each item ends with a check. Next item starts only after the check is green.
 
 ## Delivery
 
-One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtraction, harness, engine, WSL, Windows, ghostty, Fedora, CI, README).
+One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtraction, harness, engine, agent config, WSL, Windows, ghostty, Fedora, CI, README). Item 3b commits come from the other session; pull/rebase before push.
 
 ## Risks / unverified
 
@@ -117,5 +124,5 @@ All answered:
 
 - LAN inbound: Private/Domain only, Public blocked.
 - Windows Terminal font + profile: in this PR.
-- `k8sboi-claude` is the agent bot account; it works on `k8sboi-hq` (a GitHub account) repos.
+- Agent account: `k8sboi-hq` (was `k8sboi-claude`). Key: ed25519, no passphrase, PQ key exchange.
 - No personal push from WSL. No existing SSH key is reused; WSL generates new keys.
