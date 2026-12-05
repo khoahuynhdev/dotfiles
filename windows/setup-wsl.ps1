@@ -110,10 +110,11 @@ if (-not $SkipFirewall) {
     Set-NetFirewallHyperVProfile -Name $WslVmCreator -Profile Public -DefaultInboundAction Block
     # Windows "Loopback Pseudo-Interface" is classed Public, so the Block above also stops
     # Windows -> WSL localhost (mirrored mode). Allow traffic whose source is loopback only.
+    # IPv4 only: the Hyper-V firewall rejects ::1 in every form ("The parameter is incorrect").
     $loopbackRule = 'dotfiles-wsl-loopback-in'
     if (-not (Get-NetFirewallHyperVRule -Name $loopbackRule -ErrorAction SilentlyContinue)) {
         New-NetFirewallHyperVRule -Name $loopbackRule -DisplayName 'WSL: inbound from Windows localhost' `
-            -VMCreatorId $WslVmCreator -Direction Inbound -Action Allow -RemoteAddresses '127.0.0.1', '::1' | Out-Null
+            -VMCreatorId $WslVmCreator -Direction Inbound -Action Allow -RemoteAddresses '127.0.0.1' | Out-Null
     }
     Get-NetFirewallHyperVProfile -PolicyStore ActiveStore -Name $WslVmCreator |
         Format-Table Profile, Enabled, DefaultInboundAction, DefaultOutboundAction | Out-String | Write-Host
