@@ -83,8 +83,8 @@ Each item ends with a check. Next item starts only after the check is green.
    - Key type ed25519: OpenSSH 10.2 and GitHub have no post-quantum signature keys. Key exchange to github.com is pinned to PQ hybrids `mlkem768x25519-sha256,sntrup761x25519-sha512` (both tested).
    - Agent host: account `k8sboi-hq` (verified email `k8sboi+github@proton.me`), write access to `khoahuynhdev/dotfiles`. No passphrase (single-user machine). Personal key never in WSL.
    - Repo holds `ssh/config` (`Include ~/.ssh/config.local` first, github.com block). Private hosts stay in `config.local`.
-   - Tasks: `ssh` (create key, print pubkey, write `~/.ssh/allowed_signers`), `git-identity NAME= EMAIL=` (writes `~/.gitconfig.local`). Key upload is manual in GitHub web UI, twice: Authentication Key + Signing Key.
-   - `.gitconfig`: dropped `http.sslVerify = false`, Mac `hooksPath`, hard-coded identity; `gpg.format = ssh`, commit + tag signing, `[include] ~/.gitconfig.local`; `diff-so-fancy` via mise `npm:diff-so-fancy`.
+   - Tasks: `ssh` (create key, print pubkey, write `~/.ssh/allowed_signers`), `git-identity NAME= EMAIL=` (writes local `~/.gitconfig`). Key upload is manual in GitHub web UI, twice: Authentication Key + Signing Key.
+   - `.gitconfig`: dropped `http.sslVerify = false`, Mac `hooksPath`, hard-coded identity; `gpg.format = ssh`, commit + tag signing; linked to `~/.config/git/config` so `~/.gitconfig` stays a local file (identity, tool-written settings like `gh auth setup-git`), never written into the repo; `diff-so-fancy` via mise `npm:diff-so-fancy`.
    Check: `ssh -T git@github.com` answers as `k8sboi-hq`; `git log --show-signature` good locally and "Verified" on GitHub; second `task ssh` no-op.
 
 ### P1: maintainable and portable
@@ -116,7 +116,7 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 - **LAN inbound on Private/Domain:** services bound to `0.0.0.0` in WSL (docker `-p`, dev servers) are reachable from trusted LANs. Public networks blocked. Unverified: Hyper-V firewall per-profile default; check on laptop first.
 - **Distro name** `Ubuntu-26.04` in `wsl --list --online` not yet confirmed; script takes `-Distro` parameter.
 - **mise `latest`** means two laptops can get different versions. Pin majors in `mise/config.toml` if that matters.
-- **Self-referencing `~/.gitconfig`:** it links into this repo, so a rebase or checkout of old commits loads the old `.gitconfig` (GPG signing, personal email) and signing fails. Rebase with overrides: `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519_github.pub -c user.email=<email> rebase ...`.
+- **Self-referencing git config:** `~/.config/git/config` links into this repo, so a rebase or checkout of old commits loads the old `.gitconfig` (GPG signing, personal email) and signing fails. Rebase with overrides: `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519_github.pub -c user.email=<email> rebase ...`.
 - **`.zshrc` conflict:** local uncommitted edits touch the same lines; user resolves on pull.
 
 ## Review questions

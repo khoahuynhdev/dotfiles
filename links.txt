@@ -8,8 +8,8 @@ zsh/.zshrc                  ~/.zshrc
 starship/starship.toml      ~/.config/starship.toml
 
 # git, ssh
-git/.gitconfig              ~/.gitconfig
-git/.gitignore              ~/.gitignore
+git/.gitconfig              ~/.config/git/config
+git/.gitignore              ~/.config/git/ignore
 ssh/config                  ~/.ssh/config
 
 # editors, terminal

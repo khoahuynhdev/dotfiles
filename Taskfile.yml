@@ -78,24 +78,24 @@ tasks:
 
   allowed-signers:
     internal: true
-    # Needs user.email (from ~/.gitconfig.local). Skipped until identity exists.
+    # Needs user.email (from ~/.gitconfig). Skipped until identity exists.
     status:
       - |
-        email=$(git config --global --includes user.email) || exit 0
+        email=$(git config --global user.email) || exit 0
         grep -qF "$email namespaces=\"git\" $(cut -d' ' -f1,2 "{{.KEY}}.pub")" "$HOME/.ssh/allowed_signers" 2>/dev/null
     cmds:
       - |
-        email=$(git config --global --includes user.email)
+        email=$(git config --global user.email)
         echo "$email namespaces=\"git\" $(cut -d' ' -f1,2 "{{.KEY}}.pub")" >> "$HOME/.ssh/allowed_signers"
         echo "ssh: allowed_signers += $email"
 
   git-identity:
-    desc: 'Write ~/.gitconfig.local. Usage: task git-identity NAME="..." EMAIL="..."'
+    desc: 'Write identity to ~/.gitconfig (local file). Usage: task git-identity NAME="..." EMAIL="..."'
     requires:
       vars: [NAME, EMAIL]
     cmds:
-      - git config -f "$HOME/.gitconfig.local" user.name "{{.NAME}}"
-      - git config -f "$HOME/.gitconfig.local" user.email "{{.EMAIL}}"
+      - git config --global user.name "{{.NAME}}"
+      - git config --global user.email "{{.EMAIL}}"
       - task: ssh
 
   wsl:

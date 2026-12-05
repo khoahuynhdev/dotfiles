@@ -1,4 +1,6 @@
-# Identity per machine: ~/.gitconfig.local ("task git-identity NAME=... EMAIL=...").
+# Linked to ~/.config/git/config. ~/.gitconfig stays a local file (not in repo): identity
+# ("task git-identity NAME=... EMAIL=..."), plus whatever tools write (gh auth setup-git).
+# Git reads both; ~/.gitconfig wins.
 # Signing: SSH key from "task ssh", verified against ~/.ssh/allowed_signers.
 [user]
   signingkey = ~/.ssh/id_ed25519_github.pub
@@ -62,7 +64,6 @@
   alias = ! git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
 [core]
   editor = nvim
-  excludesfile = ~/.gitignore
 	pager = diff-so-fancy | less --tabs=4 -RFX
 [color "status"]
   added = yellow
@@ -89,5 +90,3 @@
 	whitespace = red reverse
 [init]
   defaultBranch = main
-[include]
-  path = ~/.gitconfig.local
