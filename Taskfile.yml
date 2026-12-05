@@ -98,6 +98,31 @@ tasks:
       - git config -f "$HOME/.gitconfig.local" user.email "{{.EMAIL}}"
       - task: ssh
 
+  wsl:
+    desc: 'WSL only: /etc/wsl.conf from wsl/wsl.conf, Windows tools + BROWSER for zsh. Not part of setup.'
+    preconditions:
+      - sh: test "{{.IS_WSL}}" = true
+        msg: not running in WSL
+    cmds:
+      - task: wsl-conf
+      - task: wsl-env
+
+  wsl-conf:
+    internal: true
+    status:
+      - scripts/wsl-conf.sh --check wsl/wsl.conf
+    cmds:
+      - sudo scripts/wsl-conf.sh wsl/wsl.conf
+      - |
+        echo "wsl: restart this distro to apply. In PowerShell: wsl --terminate $WSL_DISTRO_NAME"
+
+  wsl-env:
+    internal: true
+    status:
+      - scripts/wsl-env.sh --check
+    cmds:
+      - scripts/wsl-env.sh
+
   tools:
     desc: Install tools from mise/config.toml
     status:
