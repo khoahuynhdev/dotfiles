@@ -81,7 +81,7 @@ Each item ends with a check. Next item starts only after the check is green.
 6. **SSH keys + git identity.**
    - Private keys never in the repo, never copied between machines. One key per machine: `~/.ssh/id_ed25519_github`, used for GitHub auth and commit signing.
    - Key type ed25519: OpenSSH 10.2 and GitHub have no post-quantum signature keys. Key exchange to github.com is pinned to PQ hybrids `mlkem768x25519-sha256,sntrup761x25519-sha512` (both tested).
-   - Agent host: account `k8sboi-hq` (verified email `k8sboi+hq@proton.me`), write access to `khoahuynhdev/dotfiles`. No passphrase (single-user machine). Personal key never in WSL.
+   - Agent host: account `k8sboi-hq` (verified email `k8sboi+github@proton.me`), write access to `khoahuynhdev/dotfiles`. No passphrase (single-user machine). Personal key never in WSL.
    - Repo holds `ssh/config` (`Include ~/.ssh/config.local` first, github.com block). Private hosts stay in `config.local`.
    - Tasks: `ssh` (create key, print pubkey, write `~/.ssh/allowed_signers`), `git-identity NAME= EMAIL=` (writes `~/.gitconfig.local`). Key upload is manual in GitHub web UI, twice: Authentication Key + Signing Key.
    - `.gitconfig`: dropped `http.sslVerify = false`, Mac `hooksPath`, hard-coded identity; `gpg.format = ssh`, commit + tag signing, `[include] ~/.gitconfig.local`; `diff-so-fancy` via mise `npm:diff-so-fancy`.
