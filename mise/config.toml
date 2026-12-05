@@ -1,2 +1,13 @@
+# Tool versions for all hosts. "latest" floats; pin a major (e.g. go = "1.25") if hosts must match.
 [tools]
 task = "latest"
+go = "latest"
+node = "lts"
+neovim = "latest"
+lazygit = "latest"
+starship = "latest"
+fzf = "latest"
+gh = "latest"
+terraform = "latest"
+codex = "latest"
+"npm:diff-so-fancy" = "latest"

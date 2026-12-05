@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install git, curl, mise and task, then clone the dotfiles. Safe to re-run.
+# Install git, curl, mise and task, clone the dotfiles, run "task setup". Safe to re-run.
+# Set BOOTSTRAP_SKIP_SETUP=1 to stop after task is installed.
 #   curl -fsSL https://raw.githubusercontent.com/khoahuynhdev/dotfiles/main/bootstrap.sh | bash
 set -euo pipefail
 
@@ -30,11 +31,15 @@ if [ -e "$MISE_CONFIG" ] && [ ! -L "$MISE_CONFIG" ]; then
   mv "$MISE_CONFIG" "$MISE_CONFIG.bak.$(date +%s)"
 fi
 ln -sfn "$DOTFILES_DIR/mise/config.toml" "$MISE_CONFIG"
-"$MISE" install
+"$MISE" install task
 
 # shellcheck disable=SC2016
 activate='eval "$(~/.local/bin/mise activate bash)"'
 grep -qxF "$activate" "$HOME/.bashrc" 2>/dev/null || echo "$activate" >> "$HOME/.bashrc"
 
-"$MISE" exec -- task --version
-echo "bootstrap: done. Open a new shell, then run: task -d $DOTFILES_DIR --list"
+if [ "${BOOTSTRAP_SKIP_SETUP:-0}" = 1 ]; then
+  echo "bootstrap: done. Next: cd $DOTFILES_DIR && task setup"
+  exit 0
+fi
+"$MISE" exec -- task -d "$DOTFILES_DIR" setup
+echo "bootstrap: done. Open a new login shell (zsh, docker group)."

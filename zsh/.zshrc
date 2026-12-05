@@ -7,8 +7,8 @@ if [ "$_prof" -eq 1 ]; then
   exec 3>&2 2>"/tmp/zsh_prof.$$"
   setopt xtrace
 fi
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
+export PATH="$HOME/.local/bin:$PATH"
+command -v mise >/dev/null && eval "$(mise activate zsh)"
 # zmodload zsh/zprof
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -18,7 +18,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/robbyrussell/oh-my-zsh/wiki/Themes
 
-eval "$(starship init zsh)"
+command -v starship >/dev/null && eval "$(starship init zsh)"
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
 # a theme from this variable instead of looking in ~/.oh-my-zsh/themes/
@@ -88,7 +88,7 @@ plugins=(
   vi-mode
 )
 
-source $ZSH/oh-my-zsh.sh
+[[ -f $ZSH/oh-my-zsh.sh ]] && source $ZSH/oh-my-zsh.sh
 if [[ -f $HOME/.aliases ]]; then
   source $HOME/.aliases
 fi
@@ -130,12 +130,8 @@ fi
 # [[ /usr/local/bin/kubectl ]] && source <(kubectl completion zsh)
 # complete -F __start_kubectl
 
-#. /usr/local/opt/asdf/libexec/asdf.sh
-. "$HOME/.asdf/asdf.sh"
-# append completions to fpath
-fpath=(${ASDF_DIR}/completions $fpath)
-# initialise completions with ZSH's compinit
-autoload -Uz compinit && compinit
-alias k=kubectl
-source <(kubectl completion zsh)
-compdef k='kubectl'
+if command -v kubectl >/dev/null; then
+  alias k=kubectl
+  source <(kubectl completion zsh)
+  compdef k='kubectl'
+fi

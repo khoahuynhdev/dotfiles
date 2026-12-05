@@ -1,0 +1,134 @@
+# Machine setup. Safe to re-run: every step checks its state first.
+#   task setup      full setup
+#   task --list     all steps
+version: '3'
+
+vars:
+  DISTRO:
+    sh: . /etc/os-release && echo "$ID"
+  IS_WSL:
+    sh: grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && echo true || echo false
+  MISE: '{{.HOME}}/.local/bin/mise'
+
+includes:
+  ubuntu:
+    taskfile: ./taskfiles/ubuntu.yml
+    dir: .
+    internal: true
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Full setup (packages, docker, links, ssh, tools, agents, shell)
+    cmds:
+      - task: packages
+      - task: docker
+      - task: links
+      - task: ssh
+      - task: tools
+      - task: agents
+      - task: shell
+
+  packages:
+    desc: Install OS packages from packages/<distro>.txt
+    preconditions:
+      - sh: test -f taskfiles/{{.DISTRO}}.yml
+        msg: 'unsupported distro: {{.DISTRO}}'
+    cmds:
+      - task: '{{.DISTRO}}:packages'
+
+  docker:
+    desc: Install docker-ce engine, add user to docker group
+    preconditions:
+      - sh: test -f taskfiles/{{.DISTRO}}.yml
+        msg: 'unsupported distro: {{.DISTRO}}'
+    cmds:
+      - task: '{{.DISTRO}}:docker'
+
+  links:
+    desc: Link configs listed in links.txt (backs up real files)
+    cmds:
+      - scripts/links.sh links.txt
+
+  ssh:
+    desc: Create this machine's GitHub key (auth + commit signing) and allowed_signers
+    vars:
+      KEY: '{{.HOME}}/.ssh/id_ed25519_github'
+    cmds:
+      - task: ssh-key
+        vars: {KEY: '{{.KEY}}'}
+      - task: allowed-signers
+        vars: {KEY: '{{.KEY}}'}
+
+  ssh-key:
+    internal: true
+    status:
+      - test -f "{{.KEY}}"
+    cmds:
+      - install -d -m 700 "$HOME/.ssh"
+      - ssh-keygen -q -t ed25519 -N "" -C "$USER@$(hostname)-github" -f "{{.KEY}}"
+      - |
+        echo "ssh: new key. Add it TWICE in GitHub > Settings > SSH and GPG keys:"
+        echo "     key type 'Authentication Key' and key type 'Signing Key'."
+        cat "{{.KEY}}.pub"
+
+  allowed-signers:
+    internal: true
+    # Needs user.email (from ~/.gitconfig.local). Skipped until identity exists.
+    status:
+      - |
+        email=$(git config --global --includes user.email) || exit 0
+        grep -qF "$email namespaces=\"git\" $(cut -d' ' -f1,2 "{{.KEY}}.pub")" "$HOME/.ssh/allowed_signers" 2>/dev/null
+    cmds:
+      - |
+        email=$(git config --global --includes user.email)
+        echo "$email namespaces=\"git\" $(cut -d' ' -f1,2 "{{.KEY}}.pub")" >> "$HOME/.ssh/allowed_signers"
+        echo "ssh: allowed_signers += $email"
+
+  git-identity:
+    desc: 'Write ~/.gitconfig.local. Usage: task git-identity NAME="..." EMAIL="..."'
+    requires:
+      vars: [NAME, EMAIL]
+    cmds:
+      - git config -f "$HOME/.gitconfig.local" user.name "{{.NAME}}"
+      - git config -f "$HOME/.gitconfig.local" user.email "{{.EMAIL}}"
+      - task: ssh
+
+  tools:
+    desc: Install tools from mise/config.toml
+    status:
+      - test -z "$({{.MISE}} ls --missing --no-header 2>/dev/null)"
+    cmds:
+      - '{{.MISE}} install'
+
+  agents:
+    desc: Install Claude Code (native installer); codex comes from mise
+    status:
+      - test -x "$HOME/.local/bin/claude"
+    cmds:
+      - curl -fsSL https://claude.ai/install.sh | bash
+
+  shell:
+    desc: Install oh-my-zsh, make zsh the login shell
+    cmds:
+      - task: oh-my-zsh
+      - task: chsh
+
+  oh-my-zsh:
+    internal: true
+    status:
+      - test -d "$HOME/.oh-my-zsh"
+    cmds:
+      - git clone -q --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+
+  chsh:
+    internal: true
+    status:
+      - |
+        test "$(getent passwd "$USER" | cut -d: -f7)" = "$(command -v zsh)"
+    cmds:
+      - sudo chsh -s "$(command -v zsh)" "$USER"

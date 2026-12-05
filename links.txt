@@ -1,0 +1,25 @@
+# <repo path> <home path>
+# One link per line. "~" allowed in home path. Directory rows link the whole directory.
+# Run: task links (skips correct links, backs up real files as <path>.bak.<epoch>)
+
+# shell
+zsh/.zshrc                  ~/.zshrc
+.aliases                    ~/.aliases
+starship/starship.toml      ~/.config/starship.toml
+
+# git, ssh
+git/.gitconfig              ~/.gitconfig
+git/.gitignore              ~/.gitignore
+ssh/config                  ~/.ssh/config
+
+# editors, terminal
+nvim                        ~/.config/nvim
+vim/.vimrc                  ~/.vimrc
+tmux/tmux.conf              ~/.tmux.conf
+
+# tools
+mise/config.toml            ~/.config/mise/config.toml
+
+# agents (owned by the agent config migration, plan item 3b)
+agents/claude/CLAUDE.global.md  ~/.claude/CLAUDE.md
+agents/code/AGENTS.global.md    ~/.codex/AGENTS.md

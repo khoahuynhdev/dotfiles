@@ -1,0 +1,18 @@
+# apt packages for Ubuntu (one per line, # comments)
+build-essential
+ca-certificates
+curl
+fd-find
+git
+gnupg
+jq
+locales
+openssh-client
+python3
+python3-venv
+ripgrep
+tmux
+unzip
+vim
+wget
+zsh
