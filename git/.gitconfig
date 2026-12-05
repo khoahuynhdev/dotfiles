@@ -6,6 +6,9 @@
   format = ssh
 [gpg "ssh"]
   allowedSignersFile = ~/.ssh/allowed_signers
+# "gpgsign" is git's generic name for signing; gpg.format = ssh makes it SSH-only.
+[commit]
+  gpgsign = true
 [tag]
   gpgsign = true
 [alias]
@@ -84,8 +87,6 @@
 	old = red bold
 	new = green bold
 	whitespace = red reverse
-[commit]
-	gpgsign = true
 [init]
   defaultBranch = main
 [include]
