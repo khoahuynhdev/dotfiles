@@ -23,12 +23,13 @@ tasks:
     silent: true
 
   setup:
-    desc: Full setup (packages, docker, links, ssh, tools, agents, shell)
+    desc: Full setup (packages, docker, links, ssh, fonts, tools, agents, shell)
     cmds:
       - task: packages
       - task: docker
       - task: links
       - task: ssh
+      - task: fonts
       - task: tools
       - task: agents
       - task: shell
@@ -122,6 +123,21 @@ tasks:
       - scripts/wsl-env.sh --check
     cmds:
       - scripts/wsl-env.sh
+
+  fonts:
+    desc: Install FiraCode Nerd Font for Linux GUI terminals (skipped in WSL; Windows has its own)
+    vars:
+      DIR: '{{.HOME}}/.local/share/fonts/FiraCodeNerdFont'
+    status:
+      - test "{{.IS_WSL}}" = true || test -f "{{.DIR}}/FiraCodeNerdFont-Regular.ttf"
+    cmds:
+      - mkdir -p "{{.DIR}}"
+      - |
+        tmp=$(mktemp -d)
+        curl -fsSL -o "$tmp/FiraCode.zip" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip
+        unzip -q -o "$tmp/FiraCode.zip" 'FiraCodeNerdFont-*.ttf' -d "{{.DIR}}"
+        rm -rf "$tmp"
+      - fc-cache -f "{{.DIR}}"
 
   tools:
     desc: Install tools from mise/config.toml

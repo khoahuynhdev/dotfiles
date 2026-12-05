@@ -3,6 +3,7 @@ build-essential
 ca-certificates
 curl
 fd-find
+fontconfig
 git
 gnupg
 jq

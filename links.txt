@@ -16,6 +16,7 @@ ssh/config                  ~/.ssh/config
 nvim                        ~/.config/nvim
 vim/.vimrc                  ~/.vimrc
 tmux/tmux.conf              ~/.tmux.conf
+ghostty/config              ~/.config/ghostty/config
 
 # tools
 mise/config.toml            ~/.config/mise/config.toml
