@@ -1,6 +1,13 @@
+# Identity per machine: ~/.gitconfig.local ("task git-identity NAME=... EMAIL=...").
+# Signing: SSH key from "task ssh", verified against ~/.ssh/allowed_signers.
 [user]
-  name = daniel
-  email = khoa.hd96@gmail.com
+  signingkey = ~/.ssh/id_ed25519_github.pub
+[gpg]
+  format = ssh
+[gpg "ssh"]
+  allowedSignersFile = ~/.ssh/allowed_signers
+[tag]
+  gpgsign = true
 [alias]
   co = checkout
   unstage = reset -q HEAD --
@@ -52,15 +59,12 @@
   alias = ! git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
 [core]
   editor = nvim
-  hooksPath = /Users/macintosh/gitconfig/hooks
   excludesfile = ~/.gitignore
 	pager = diff-so-fancy | less --tabs=4 -RFX
 [color "status"]
   added = yellow
   changed = green
   untracked = cyan
-[http]
-	sslVerify = false
 [merge]
 	conflictstyle = diff3
 [interactive]
@@ -82,3 +86,7 @@
 	whitespace = red reverse
 [commit]
 	gpgsign = true
+[init]
+  defaultBranch = main
+[include]
+  path = ~/.gitconfig.local

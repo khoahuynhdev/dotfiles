@@ -1,0 +1,16 @@
+# Shared SSH config. Private hosts (homelab, work) go in ~/.ssh/config.local (not in repo).
+# First value wins in ssh_config, so local settings override the ones below.
+Include ~/.ssh/config.local
+
+# One key per machine, same file name everywhere: created by "task ssh".
+# Key type: ed25519 (OpenSSH/GitHub have no post-quantum signature keys yet).
+# Key exchange: pinned to post-quantum hybrids (both tested against github.com).
+Host github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_github
+  IdentitiesOnly yes
+  KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
+
+Host *
+  AddKeysToAgent yes
+  ServerAliveInterval 60
