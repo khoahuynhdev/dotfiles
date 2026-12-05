@@ -3,7 +3,7 @@
 Machine setup for Ubuntu and WSL with one command. Safe to re-run: every step checks its state first and skips work that is already done.
 
 - **Engine:** [Taskfile](https://taskfile.dev) (`Taskfile.yml`, `taskfiles/`).
-- **Tool versions:** [mise](https://mise.jdx.dev) (`mise/config.toml`): go, node, neovim, lazygit, starship, fzf, gh, terraform, task, codex.
+- **Tool versions:** [mise](https://mise.jdx.dev) (`mise/config.toml`): runtimes (go, node, uv), editor and terminal tools, and dev tools for agents (fd, yq, ast-grep, linters, gopls, kubectl, helm, ...).
 - **Configs:** linked into `$HOME` from a table (`links.txt`).
 - **Windows:** one PowerShell script sets up WSL, the network, the firewall, Windows Terminal and the distro.
 

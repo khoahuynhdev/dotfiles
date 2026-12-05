@@ -35,7 +35,7 @@ taskfiles/wsl.yml         /etc/wsl.conf, wslu (no-op outside WSL)
 packages/ubuntu.txt       apt package list
 packages/fedora.txt       dnf package list
 links.txt                 repo path -> home path table
-mise/config.toml          go, node, nvim, lazygit, starship, fzf, gh, terraform, task, codex
+mise/config.toml          runtimes, editor/terminal tools, agent dev tools (see file)
 wsl/wsl.conf              distro settings template
 windows/setup-wsl.ps1     Windows entry
 windows/.wslconfig        WSL VM + network settings
@@ -74,6 +74,11 @@ Each item ends with a check. Next item starts only after the check is green.
    - Ownership: other session owns `agents/**` and the `# agents` block of `links.txt`. This session owns everything else.
    - `links.txt` format: one link per line, `<repo path> <home path>`, `~` allowed in home path, `#` comments, blank lines ignored. Directory rows link the whole directory.
    Check: `task links` twice: links correct, second run changes nothing; `claude` starts with migrated settings and commands; repo secret scan clean.
+   - **Skills (decided 2026-12-05):** skills from the homelab go to a **separate private repo** (not this public repo), cloned and linked by a task. Owner: the other session.
+   - Open (user checks): how WSL reaches the homelab (SSH over Tailscale with a key the homelab trusts, git repo, or manual copy).
+
+3c. **Developer tools for agents.** Added to `mise/config.toml`: fd, yq, ast-grep, shellcheck, shfmt, actionlint, hadolint, ruff, uv, gopls + dlv (`go:` backend), golangci-lint, pnpm, kubectl, helm, kind, k9s, tflint. Added to `packages/ubuntu.txt`: tree, sqlite3, postgresql-client, dnsutils.
+   Check: `task setup` second run no-op; every tool found by `command -v` in an agent shell.
 4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
    Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
 5. **Windows side.** `windows/.wslconfig`, `windows/setup-wsl.ps1`: admin check, install/update WSL (exit with reboot note on first enable), write `.wslconfig` (backup if different, UTF-8 no BOM), Hyper-V firewall inbound Allow on Private/Domain and Block on Public (if per-profile defaults are unsupported: stop and ask user), install Ubuntu-26.04 if missing (interactive user create), set sparse VHD, run `bootstrap.sh` inside, `wsl --shutdown`.
