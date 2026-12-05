@@ -1,10 +1,32 @@
+# Ubuntu: apt packages and docker-ce. Called from Taskfile.yml when DISTRO=ubuntu.
 version: '3'
 
 vars:
+  # Only what mise cannot install: system libs, toolchain, login shell, bootstrap needs.
+  # CLI tools with GitHub releases go in mise/config.toml.
   PKGS:
-    sh: grep -v '^\s*\(#\|$\)' packages/ubuntu.txt | tr '\n' ' '
+    - bind9-dnsutils    # dig, nslookup (dnsutils is a virtual package on 26.04)
+    - build-essential   # gcc, make: cgo, native node modules
+    - ca-certificates
+    - curl              # bootstrap
+    - fontconfig        # fc-cache for the fonts task
+    - git               # bootstrap
+    - gnupg
+    - libatomic1        # mise node binaries need it
+    - locales
+    - openssh-client
+    - postgresql-client
+    - python3
+    - python3-venv
+    - sqlite3
+    - tmux
+    - tree
+    - unzip             # fonts task, mise archives
+    - vim
+    - wget
+    - zsh               # login shell, must be in /etc/shells
   MISSING_PKGS: |
-    for p in {{.PKGS}}; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || echo "$p"; done
+    for p in {{.PKGS | join " "}}; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || echo "$p"; done
   DOCKER_PKGS: docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 tasks:
@@ -13,7 +35,7 @@ tasks:
       - test -z "$({{.MISSING_PKGS}})"
     cmds:
       - sudo apt-get update -qq
-      - sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq {{.PKGS}}
+      - sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq {{.PKGS | join " "}}
 
   docker:
     cmds:

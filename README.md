@@ -4,7 +4,7 @@ Machine setup for Ubuntu and WSL with one command. Safe to re-run: every step ch
 
 - **Engine:** [Taskfile](https://taskfile.dev) (`Taskfile.yml`, `taskfiles/`).
 - **Tool versions:** [mise](https://mise.jdx.dev) (`mise/config.toml`): runtimes (go, node, uv), editor and terminal tools, and dev tools for agents (fd, yq, ast-grep, linters, gopls, kubectl, helm, ...).
-- **Configs:** linked into `$HOME` from a table (`links.txt`).
+- **Configs:** linked into `$HOME` by the `links` task (one `link` call per file, `taskfiles/link.yml`).
 - **Windows:** one PowerShell script sets up WSL, the network, the firewall, Windows Terminal and the distro.
 
 ## Prerequisites
@@ -82,9 +82,9 @@ task wsl             # WSL only: /etc/wsl.conf, Windows tools on PATH
 
 | Task | Does |
 |---|---|
-| `packages` | apt packages from `packages/ubuntu.txt` |
+| `packages` | apt packages mise cannot install (list in `taskfiles/ubuntu.yml`) |
 | `docker` | docker-ce engine, docker group, systemd service |
-| `links` | links from `links.txt`. Correct links are skipped, real files are backed up as `<file>.bak.<epoch>` |
+| `links` | one checked step per link. Correct links are skipped, real files are backed up as `<file>.bak.<epoch>` |
 | `ssh` | GitHub key + `~/.ssh/allowed_signers` |
 | `fonts` | FiraCode Nerd Font (Linux GUI; skipped in WSL) |
 | `tools` | `mise install` |
@@ -104,8 +104,9 @@ git pull && task setup
 | What | Where |
 |---|---|
 | Tool versions | `mise/config.toml`. `latest` floats; pin a version (e.g. `go = "1.27"`) if machines must match |
-| apt packages | `packages/ubuntu.txt` |
-| Linked files | `links.txt`: `<repo path> <home path>`, one per line |
+| CLI tools | `mise/config.toml` (default place for any tool with a GitHub release) |
+| apt packages | `PKGS` in `taskfiles/ubuntu.yml`: only system libs, toolchain, login shell, bootstrap needs |
+| Linked files | `links` task in `Taskfile.yml`: add `- {task: link, vars: {SRC: <repo path>, DST: ~/<path>}}` |
 | Git, shared | `git/.gitconfig` → `~/.config/git/config` |
 | Git, per machine | `~/.gitconfig` (identity, and what tools write, e.g. `gh auth setup-git`). Wins over the shared file |
 | SSH, private hosts | `~/.ssh/config.local` (included first, so it wins) |
@@ -121,9 +122,8 @@ Nothing secret is in the repo: no keys, tokens or private host names.
 bootstrap.sh              Linux entry: git/curl, clone, mise, task setup
 Taskfile.yml              setup steps; detects DISTRO and IS_WSL
 taskfiles/ubuntu.yml      apt packages, docker-ce
-packages/ubuntu.txt       apt package list
-links.txt                 repo path -> home path
-scripts/                  links.sh, wsl-conf.sh, wsl-env.sh
+taskfiles/link.yml        link module: one symlink per call
+scripts/                  wsl-conf.sh, wsl-env.sh
 mise/config.toml          tool versions
 zsh/ git/ ssh/ tmux/ nvim/ vim/ starship/ ghostty/   configs
 agents/                   Claude Code and codex instructions

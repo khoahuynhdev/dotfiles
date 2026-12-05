@@ -15,6 +15,10 @@ includes:
     taskfile: ./taskfiles/ubuntu.yml
     dir: .
     internal: true
+  link:
+    taskfile: ./taskfiles/link.yml
+    dir: .
+    internal: true
 
 tasks:
   default:
@@ -35,7 +39,7 @@ tasks:
       - task: shell
 
   packages:
-    desc: Install OS packages from packages/<distro>.txt
+    desc: Install OS packages that mise cannot install (list in taskfiles/<distro>.yml)
     preconditions:
       - sh: test -f taskfiles/{{.DISTRO}}.yml
         msg: 'unsupported distro: {{.DISTRO}}'
@@ -51,11 +55,26 @@ tasks:
       - task: '{{.DISTRO}}:docker'
 
   links:
-    desc: Link configs listed in links.txt (backs up real files)
-    status:
-      - scripts/links.sh --check links.txt
+    desc: Link configs into $HOME (one checked step per link; real files backed up)
     cmds:
-      - scripts/links.sh links.txt
+      # shell
+      - {task: link, vars: {SRC: zsh/.zshrc, DST: ~/.zshrc}}
+      - {task: link, vars: {SRC: .aliases, DST: ~/.aliases}}
+      - {task: link, vars: {SRC: starship/starship.toml, DST: ~/.config/starship.toml}}
+      # git, ssh
+      - {task: link, vars: {SRC: git/.gitconfig, DST: ~/.config/git/config}}
+      - {task: link, vars: {SRC: git/.gitignore, DST: ~/.config/git/ignore}}
+      - {task: link, vars: {SRC: ssh/config, DST: ~/.ssh/config}}
+      # editors, terminal
+      - {task: link, vars: {SRC: nvim, DST: ~/.config/nvim}}
+      - {task: link, vars: {SRC: vim/.vimrc, DST: ~/.vimrc}}
+      - {task: link, vars: {SRC: tmux/tmux.conf, DST: ~/.tmux.conf}}
+      - {task: link, vars: {SRC: ghostty/config, DST: ~/.config/ghostty/config}}
+      # tools
+      - {task: link, vars: {SRC: mise/config.toml, DST: ~/.config/mise/config.toml}}
+      # agents (owned by the agent config migration, plan item 3b)
+      - {task: link, vars: {SRC: agents/claude/CLAUDE.global.md, DST: ~/.claude/CLAUDE.md}}
+      - {task: link, vars: {SRC: agents/code/AGENTS.global.md, DST: ~/.codex/AGENTS.md}}
 
   ssh:
     desc: Create this machine's GitHub key (auth + commit signing) and allowed_signers

@@ -2,7 +2,7 @@
 # Clean-container test of the Linux setup, as a sudo user:
 #   1. bootstrap.sh clones the worktree (from a git bundle) and runs task setup
 #   2. every setup step is up to date afterwards (task --dry setup runs nothing)
-#   3. every tool in mise/config.toml and packages/<distro>.txt is installed
+#   3. every tool in mise/config.toml is installed (OS packages: covered by step 2)
 #   4. an interactive zsh starts without errors
 #
 #   test/container.sh [image]            default: ubuntu:26.04
@@ -96,10 +96,6 @@ step "tools installed"
 missing=$(out '~/.local/bin/mise ls --missing --no-header 2>/dev/null')
 [ -z "$missing" ] || fail "mise tools missing:
 $missing"
-distro=$(out '. /etc/os-release && echo "$ID"')
-missing=$(out "cd ~/dotfiles && for p in \$(grep -v '^\\s*\\(#\\|\$\\)' packages/$distro.txt); do
-  dpkg-query -W -f='\${Status}' \"\$p\" 2>/dev/null | grep -q 'ok installed' || echo \"\$p\"; done")
-[ -z "$missing" ] || fail "OS packages missing: $missing"
 for t in claude docker zsh; do
   out "zsh -ic 'command -v $t' >/dev/null 2>&1" || fail "$t not on PATH in zsh"
 done

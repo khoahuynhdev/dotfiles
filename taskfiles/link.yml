@@ -1,0 +1,30 @@
+# Link module: one symlink per call, with its own status check.
+#   - {task: link, vars: {SRC: <repo path>, DST: <home path>}}
+# SRC is relative to the repo root. DST may start with "~/".
+# Correct link: skipped. Wrong link: replaced. Real file/dir: moved to <DST>.bak.<epoch>.
+version: '3'
+
+tasks:
+  default:
+    requires:
+      vars: [SRC, DST]
+    vars:
+      FROM: '{{.ROOT_DIR}}/{{.SRC}}'
+      TO: '{{if hasPrefix "~/" .DST}}{{.HOME}}{{trimPrefix "~" .DST}}{{else}}{{.DST}}{{end}}'
+    label: 'link {{.DST}}'
+    preconditions:
+      - sh: test -e "{{.FROM}}"
+        msg: 'link: missing in repo: {{.SRC}}'
+    status:
+      - test "$(readlink "{{.TO}}")" = "{{.FROM}}"
+    cmds:
+      - |
+        mkdir -p "$(dirname "{{.TO}}")"
+        if [ -L "{{.TO}}" ]; then
+          rm "{{.TO}}"
+        elif [ -e "{{.TO}}" ]; then
+          mv "{{.TO}}" "{{.TO}}.bak.$(date +%s)"
+          echo "link: backed up {{.TO}}"
+        fi
+        ln -s "{{.FROM}}" "{{.TO}}"
+        echo "link: {{.DST}} -> {{.SRC}}"

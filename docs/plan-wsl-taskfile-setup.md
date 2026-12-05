@@ -32,9 +32,7 @@ Taskfile.yml              DISTRO + IS_WSL detection, setup, links, tools, agents
 taskfiles/ubuntu.yml      packages, docker-ce
 taskfiles/fedora.yml      packages, docker-ce
 taskfiles/wsl.yml         /etc/wsl.conf, wslu (no-op outside WSL)
-packages/ubuntu.txt       apt package list
-packages/fedora.txt       dnf package list
-links.txt                 repo path -> home path table
+taskfiles/link.yml        link module (one symlink per call, own status)
 mise/config.toml          runtimes, editor/terminal tools, agent dev tools (see file)
 wsl/wsl.conf              distro settings template
 windows/setup-wsl.ps1     Windows entry
@@ -65,19 +63,19 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: bootstrap run twice on bare `ubuntu:26.04` as sudo user: run 1 installs git/curl/mise/task 3.55.0, run 2 no-op, new shell has `task` on PATH.
 2. **Harness first.** `test/container.sh <image>`: bundle the worktree, clean container, sudo user, run `bootstrap.sh`, run `task setup` again, assert `go node docker claude codex nvim tmux zsh starship task` from `zsh -ic`.
    Check: run on `ubuntu:26.04` before item 3 -> fails (baseline red).
-3. **Ubuntu engine.** `bootstrap.sh`, `Taskfile.yml`, `taskfiles/ubuntu.yml`, `packages/ubuntu.txt`, `links.txt` + `links` task (skip correct link, back up real file), `mise/config.toml`, `tools`, `agents` (claude native installer, codex via mise; agent files linked via `links.txt`), `shell` (oh-my-zsh, chsh), `.zshrc` (mise activate, `~/.local/bin` on PATH, guard kubectl, drop asdf).
+3. **Ubuntu engine.** `bootstrap.sh`, `Taskfile.yml`, `taskfiles/ubuntu.yml`, `links` task (calls `taskfiles/link.yml` per link (skip correct link, back up real file), `mise/config.toml`, `tools`, `agents` (claude native installer, codex via mise; agent files linked by the `links` task), `shell` (oh-my-zsh, chsh), `.zshrc` (mise activate, `~/.local/bin` on PATH, guard kubectl, drop asdf).
    Check: harness green on `ubuntu:26.04`; second run executes no install commands.
 3b. **Agent config migration** (parallel, separate session).
    - Scope: move agent config from the old host into `agents/`. Claude Code: `settings.json`, commands, skills, agents, hooks, statusline script, MCP server list, `enabledPlugins` + marketplaces (not the plugin cache). Codex: `config.toml`, prompts.
    - Never in the repo: `.credentials.json`, auth tokens, API keys, history, sessions, projects/memory, caches. Secrets go in env vars or untracked `*.local.*` files (`~/.claude/settings.local.json`).
-   - Linking: add rows to `links.txt` only (format below). No edits to `Taskfile.yml`, `taskfiles/`, `scripts/`; the item 3 `links` task does the linking.
-   - Ownership: other session owns `agents/**` and the `# agents` block of `links.txt`. This session owns everything else.
-   - `links.txt` format: one link per line, `<repo path> <home path>`, `~` allowed in home path, `#` comments, blank lines ignored. Directory rows link the whole directory.
+   - Linking: add calls to the `# agents` block of the `links` task in `Taskfile.yml` only (format below). No other edits to `Taskfile.yml`, `taskfiles/`, `scripts/`.
+   - Ownership: other session owns `agents/**` and the `# agents` block of the `links` task. This session owns everything else.
+   - Link format: `- {task: link, vars: {SRC: <repo path>, DST: ~/<path>}}`. A directory SRC links the whole directory. (Replaced `links.txt` + `scripts/links.sh`, PR #17 review.)
    Check: `task links` twice: links correct, second run changes nothing; `claude` starts with migrated settings and commands; repo secret scan clean.
    - **Skills (decided 2026-12-05):** skills from the homelab go to a **separate private repo** (not this public repo), cloned and linked by a task. Owner: the other session.
    - Open (user checks): how WSL reaches the homelab (SSH over Tailscale with a key the homelab trusts, git repo, or manual copy).
 
-3c. **Developer tools for agents.** Added to `mise/config.toml`: fd, yq, ast-grep, shellcheck, shfmt, actionlint, hadolint, ruff, uv, gopls + dlv (`go:` backend), golangci-lint, pnpm, kubectl, helm, kind, k9s, tflint. Added to `packages/ubuntu.txt`: tree, sqlite3, postgresql-client, bind9-dnsutils (`dnsutils` is a virtual package in 26.04; the status check cannot see it).
+3c. **Developer tools for agents.** Added to `mise/config.toml`: fd, yq, ast-grep, shellcheck, shfmt, actionlint, hadolint, ruff, uv, gopls + dlv (`go:` backend), golangci-lint, pnpm, kubectl, helm, kind, k9s, tflint. Added to apt (`PKGS` in `taskfiles/ubuntu.yml`): tree, sqlite3, postgresql-client, bind9-dnsutils (`dnsutils` is a virtual package in 26.04; the status check cannot see it).
    Check: `task setup` second run no-op; every tool found by `command -v` in an agent shell.
 4. **WSL distro side.** `taskfiles/wsl.yml`: render `wsl/wsl.conf` (systemd=true, appendWindowsPath=false, `[user] default=$USER`, automount metadata) to `/etc/wsl.conf`; install `wslu`. `.zshrc` WSL block: `BROWSER=wslview` (agent OAuth login opens Windows browser), add System32 back to PATH for `clip.exe`/`explorer.exe`.
    Check: harness with `IS_WSL=true` writes expected `/etc/wsl.conf`; second run no-op.
@@ -96,7 +94,7 @@ Each item ends with a check. Next item starts only after the check is green.
 
 7. **Ghostty.** `ghostty/config` from wezterm settings (FiraCode Nerd Font 15, Catppuccin Mocha, padding, 124x42, dim unfocused split, ctrl+0 fullscreen, `shell-integration-features = ssh-terminfo,ssh-env`, `config-file = ?config.local`). Link `~/.config/ghostty/config`. `fonts` task installs FiraCode Nerd Font on Linux.
    Check: `ghostty +validate-config` on this Fedora host; `config.local` override loads.
-8. **Fedora parity.** `taskfiles/fedora.yml`, `packages/fedora.txt`.
+8. **Fedora parity.** `taskfiles/fedora.yml` (dnf `PKGS` list inline, same rule: only what mise cannot install).
    Check: harness green on `fedora:42`.
 9. **CI.** `.github/workflows/setup.yml`: shellcheck, Taskfile parse + `task --dry setup`, JSON parse, PSScriptAnalyzer. Harness job (`ubuntu:26.04` + `fedora:42`) added after the harness rework.
    Check: workflow green on the PR.

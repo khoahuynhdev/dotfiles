@@ -1,4 +1,5 @@
-# Tool versions for all hosts. "latest" floats; pin a major (e.g. go = "1.25") if hosts must match.
+# CLI tools for all hosts (OS packages only for what mise cannot install: taskfiles/<distro>.yml).
+# Tool versions: "latest" floats; pin a major (e.g. go = "1.25") if hosts must match.
 [tools]
 # runtimes
 go = "latest"
@@ -18,6 +19,8 @@ codex = "latest"
 
 # search and edit (agents call these by name)
 fd = "latest"
+ripgrep = "latest"
+jq = "latest"
 yq = "latest"
 ast-grep = "latest"
 
