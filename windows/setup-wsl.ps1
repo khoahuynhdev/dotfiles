@@ -10,6 +10,8 @@
     3. Hyper-V firewall for WSL: inbound Allow on Private/Domain networks, Block on Public.
     4. Install the distro (no launch) if missing.
     5. First boot: Ubuntu asks for a Linux user. Type 'exit' at the shell prompt to continue.
+    5b. Windows Terminal: FiraCode Nerd Font (per user) + fragment for the distro profile
+        (font, Catppuccin Mocha, padding).
     6. Inside the distro: bootstrap.sh (task setup), then task wsl (/etc/wsl.conf, Windows tools).
     7. Restart WSL to apply: --shutdown if .wslconfig changed, else --terminate the distro.
 
@@ -37,6 +39,7 @@ param(
     [switch]$SkipWslConfig,
     [switch]$SkipFirewall,
     [switch]$SkipBootstrap,
+    [switch]$SkipTerminal,
     # Do not stop WSL at the end (use when running this script from inside WSL).
     [switch]$NoRestart
 )
@@ -135,6 +138,52 @@ if ($lxss -and $lxss.PSObject.Properties['RunOOBE'] -and $lxss.RunOOBE -eq 1) {
     Write-Step 'First boot'
     Write-Host 'Create your Linux user. At the shell prompt, type: exit' -ForegroundColor Yellow
     & wsl.exe -d $Distro --cd '~'
+}
+
+# --- 5b. Windows Terminal ----------------------------------------------------
+if (-not $SkipTerminal) {
+    Write-Step 'Windows Terminal (FiraCode Nerd Font, profile fragment)'
+
+    # Font, per user (no admin needed for the font itself).
+    $fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
+    $fontReg = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+    if (-not (Test-Path (Join-Path $fontDir 'FiraCodeNerdFont-Regular.ttf'))) {
+        $zip = Join-Path $env:TEMP 'FiraCode-NerdFont.zip'
+        $unz = Join-Path $env:TEMP 'FiraCode-NerdFont'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip' -OutFile $zip
+        Expand-Archive $zip $unz -Force
+        New-Item -ItemType Directory -Force $fontDir | Out-Null
+        if (-not (Test-Path $fontReg)) { New-Item -Force $fontReg | Out-Null }
+        # Only the "FiraCode Nerd Font" family (not Mono/Propo variants).
+        foreach ($f in Get-ChildItem $unz -Filter 'FiraCodeNerdFont-*.ttf') {
+            $target = Join-Path $fontDir $f.Name
+            if (-not (Test-Path $target)) { Copy-Item $f.FullName $target }
+            New-ItemProperty -Path $fontReg -Name "$($f.BaseName) (TrueType)" -Value $target -PropertyType String -Force | Out-Null
+        }
+        Remove-Item $zip, $unz -Recurse -Force
+        Write-Host 'Installed FiraCode Nerd Font. Restart Windows Terminal to use it.'
+    }
+    else { Write-Host 'FiraCode Nerd Font already installed.' }
+
+    # Fragment that updates the profile WSL generated for this distro.
+    $wslFragments = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\Microsoft.WSL'
+    $guid = Get-ChildItem $wslFragments -Filter '*.json' -ErrorAction SilentlyContinue |
+        ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).profiles } |
+        Where-Object { $_.PSObject.Properties['name'] -and $_.name -eq $Distro } |
+        Select-Object -First 1 -ExpandProperty guid
+    if ($guid) {
+        $fragDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\dotfiles'
+        $fragFile = Join-Path $fragDir 'dotfiles.json'
+        $content = (Get-RepoFile 'windows/terminal/dotfiles.json').Replace('__PROFILE_GUID__', $guid) -replace "`r`n", "`n"
+        $current = if (Test-Path $fragFile) { [IO.File]::ReadAllText($fragFile) } else { $null }
+        if ($current -ne $content) {
+            New-Item -ItemType Directory -Force $fragDir | Out-Null
+            [IO.File]::WriteAllText($fragFile, $content, (New-Object Text.UTF8Encoding $false))
+            Write-Host "Wrote $fragFile (profile $guid)"
+        }
+        else { Write-Host 'Fragment up to date.' }
+    }
+    else { Write-Host "No Windows Terminal profile found for $Distro; skipped fragment." -ForegroundColor Yellow }
 }
 
 # --- 6. Dotfiles inside -------------------------------------------------------

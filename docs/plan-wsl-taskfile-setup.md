@@ -95,7 +95,7 @@ Each item ends with a check. Next item starts only after the check is green.
    Check: harness green on `fedora:42`.
 9. **CI.** `.github/workflows/setup.yml`: harness on `ubuntu:26.04` + `fedora:42`, PSScriptAnalyzer on the PowerShell script.
    Check: workflow green on the PR.
-10. **Windows Terminal.** `setup-wsl.ps1` installs FiraCode Nerd Font per user; WT JSON fragment in `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\dotfiles\` sets the Ubuntu-26.04 profile font + Catppuccin Mocha scheme.
+10. **Windows Terminal.** `setup-wsl.ps1` (step 5b, `-SkipTerminal` to skip) installs FiraCode Nerd Font per user; fragment `windows/terminal/dotfiles.json` -> `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\dotfiles\` updates the distro profile (GUID read from WSL's own fragment by distro name): FiraCode Nerd Font 12, Catppuccin Mocha, padding.
    Check: WT opens Ubuntu-26.04 with Nerd Font glyphs (starship, nvim icons) rendered.
 11. **README.** Rewrite to org standard: overview, prerequisites, install (Windows / Ubuntu), usage (`task --list`, re-run, update tools), configuration (`config.local`, `mise/config.toml`), layout.
    Check: follow README steps in a clean container, they work as written.
