@@ -103,6 +103,7 @@ Each item ends with a check. Next item starts only after the check is green.
 ### P2: backlog (not in this PR)
 
 12. Ghostty via WSLg.
+12b. Browser -> WSL in mirrored mode (see Risks). Ideas: NAT mode test, `netsh interface portproxy`, WSL GitHub issues for mirrored + Chromium.
 13. Switch clone remote to SSH after keys exist; archive `~/working/accel`; clean `TODO.md`.
 14. macOS `taskfiles/darwin.yml` when needed.
 
@@ -114,7 +115,8 @@ One branch `feature/wsl-taskfile-setup`, one PR, commits in item order (subtract
 
 - **Not testable here:** real WSL and Windows behaviour. Items 4 and 5 are verified by container + lint only; final proof is a run on the laptop.
 - **LAN inbound on Private/Domain:** services bound to `0.0.0.0` in WSL (docker `-p`, dev servers) are reachable from trusted LANs. Public networks blocked. Unverified: Hyper-V firewall per-profile default; check on laptop first.
-- **Hyper-V firewall per profile:** each mirrored interface gets its own profile. Wi-Fi/Tailscale = Private; VMware/VirtualBox adapters and the Windows Loopback Pseudo-Interface = Public. Loopback being Public blocked Windows -> WSL localhost; fixed by rule `dotfiles-wsl-loopback-in` (source 127.0.0.1 only; Hyper-V rules reject `::1`). LAN-device inbound still to verify.
+- **Hyper-V firewall per profile:** each mirrored interface gets its own profile. Wi-Fi/Tailscale = Private; VMware/VirtualBox adapters and the Windows Loopback Pseudo-Interface = Public. Loopback being Public blocked Windows -> WSL localhost; fixed by rule `dotfiles-wsl-loopback-in` (source 127.0.0.1 only; Hyper-V rules reject `::1`). LAN-device inbound still to verify (Windows -> 192.168.1.30 works).
+- **Open: browsers cannot reach WSL in mirrored mode.** Windows `curl.exe`/PowerShell -> WSL `127.0.0.1` and LAN IP work; Chrome and Edge time out (`ERR_CONNECTION_TIMED_OUT`), also with the network sandbox off and with Public inbound = Allow, so not the Hyper-V firewall. `localhost`/`::1` also fails (Hyper-V rules reject `::1`). Not solved; see backlog.
 - **Distro name** `Ubuntu-26.04` in `wsl --list --online` not yet confirmed; script takes `-Distro` parameter.
 - **mise `latest`** means two laptops can get different versions. Pin majors in `mise/config.toml` if that matters.
 - **Self-referencing git config:** `~/.config/git/config` links into this repo, so a rebase or checkout of old commits loads the old `.gitconfig` (GPG signing, personal email) and signing fails. Rebase with overrides: `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519_github.pub -c user.email=<email> rebase ...`.
