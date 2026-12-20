@@ -80,6 +80,12 @@ task signing ROTATE=true   # new key; old key backed up as <key>.bak.<epoch>
 
 Then add the new public key in GitHub (Authentication + Signing) and remove the old one. The key has no passphrase, so agents can sign without `ssh-agent`.
 
+Run these as the user that makes the commits: an agent that runs as its own user has its own `~/.gitconfig` and `~/.ssh`.
+
+![Setup flow: git-identity and signing](docs/img/signing-setup.svg)
+
+![signing-check: checks in order](docs/img/signing-check.svg)
+
 ## Usage
 
 ```bash
