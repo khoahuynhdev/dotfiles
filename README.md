@@ -68,7 +68,17 @@ Check:
 ```bash
 ssh -T git@github.com
 git log --show-signature -1
+task signing-check   # test-signs a commit in a temp repo, changes nothing
 ```
+
+Signing broken (key missing, wrong key, no `allowed_signers`)? Repair, or make a new key:
+
+```bash
+task signing               # create key if missing + allowed_signers + test
+task signing ROTATE=true   # new key; old key backed up as <key>.bak.<epoch>
+```
+
+Then add the new public key in GitHub (Authentication + Signing) and remove the old one. The key has no passphrase, so agents can sign without `ssh-agent`.
 
 ## Usage
 
@@ -86,6 +96,7 @@ task wsl             # WSL only: /etc/wsl.conf, Windows tools on PATH
 | `docker` | docker-ce engine, docker group, systemd service |
 | `links` | one checked step per link. Correct links are skipped, real files are backed up as `<file>.bak.<epoch>` |
 | `ssh` | GitHub key + `~/.ssh/allowed_signers` |
+| `signing` | repair commit signing; `ROTATE=true` makes a new key. `signing-check` only tests |
 | `fonts` | FiraCode Nerd Font (Linux GUI; skipped in WSL) |
 | `tools` | `mise install` |
 | `agents` | Claude Code (native installer); codex comes from mise |

@@ -111,6 +111,59 @@ tasks:
         echo "$email namespaces=\"git\" $(cut -d' ' -f1,2 "{{.KEY}}.pub")" >> "$HOME/.ssh/allowed_signers"
         echo "ssh: allowed_signers += $email"
 
+  signing:
+    desc: 'Fix commit signing: create key if missing, allowed_signers, test-sign. ROTATE=true makes a new key (old one backed up). Usage: task signing [ROTATE=true]'
+    vars:
+      KEY: '{{.HOME}}/.ssh/id_ed25519_github'
+    cmds:
+      - task: ssh-key-rotate
+        vars: {KEY: '{{.KEY}}', ROTATE: '{{.ROTATE}}'}
+      - task: ssh
+      - task: signing-check
+        vars: {KEY: '{{.KEY}}'}
+
+  signing-check:
+    desc: Check that git can sign and verify a commit with the global config (changes nothing)
+    vars:
+      KEY: '{{.HOME}}/.ssh/id_ed25519_github'
+    silent: true
+    cmds:
+      - |
+        # Read config inside an empty repo: same view as any repo, no local overrides.
+        tmp=$(mktemp -d); git -C "$tmp" init -q
+        gc() { git -C "$tmp" config "$@"; }
+        fail() { rm -rf "$tmp"; echo "signing: FAIL $*"; exit 1; }
+        email=$(gc user.email) || fail "user.email not set. Run: task git-identity NAME=... EMAIL=..."
+        gc user.name >/dev/null || echo "signing: WARN user.name not set (git uses the system name). Run: task git-identity"
+        [ "$(gc gpg.format)" = ssh ] || fail "gpg.format is not ssh. Run: task links"
+        key=$(gc user.signingkey)
+        case "$key" in "~/"*) key="$HOME/${key#"~/"}" ;; esac
+        [ "$key" = "{{.KEY}}.pub" ] || echo "signing: WARN user.signingkey is $key, expected {{.KEY}}.pub"
+        [ -f "$key" ] || fail "key missing: $key. Run: task signing"
+        ssh-keygen -y -P "" -f "${key%.pub}" >/dev/null 2>&1 \
+          || echo "signing: WARN private key has a passphrase; agents cannot sign without ssh-agent"
+        grep -qF "$email namespaces=\"git\" $(cut -d' ' -f1,2 "$key")" "$HOME/.ssh/allowed_signers" 2>/dev/null \
+          || echo "signing: WARN no allowed_signers entry for $email + this key. Run: task signing"
+        git -C "$tmp" commit -q --allow-empty -m "signing test" || fail "test commit failed (see git error above)"
+        git -C "$tmp" cat-file commit HEAD | grep -q '^gpgsig ' || fail "commit is not signed (commit.gpgsign?)"
+        git -C "$tmp" verify-commit HEAD 2>/dev/null || fail "signed, but local verify failed (allowed_signers)"
+        rm -rf "$tmp"
+        echo "signing: OK $email $(ssh-keygen -lf "$key" | cut -d' ' -f2)"
+        echo "signing: GitHub shows 'Verified' only if this key is added there as a Signing Key."
+
+  ssh-key-rotate:
+    internal: true
+    status:
+      - test "{{.ROTATE}}" != true
+    cmds:
+      - |
+        ts=$(date +%s)
+        for f in "{{.KEY}}" "{{.KEY}}.pub"; do
+          [ -e "$f" ] && mv "$f" "$f.bak.$ts" && echo "signing: backed up $f -> $f.bak.$ts"
+        done
+        echo "signing: old key stays in ~/.ssh/allowed_signers (old commits still verify)."
+        echo "signing: remove the old key from GitHub > Settings > SSH and GPG keys after the new one is added."
+
   git-identity:
     desc: 'Write identity to ~/.gitconfig (local file). Usage: task git-identity NAME="..." EMAIL="..."'
     requires:
